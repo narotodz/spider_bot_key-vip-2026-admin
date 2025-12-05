@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الإدارة</title>
+<style>
+body { font-family: Arial; background: #1f1f2e; color: #fff; padding: 20px;}
+h2 { text-align: center; color: #ffcc00; }
+input, textarea { width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: none;}
+button { padding: 10px 15px; margin: 5px; background: #ffcc00; border: none; border-radius: 5px; cursor: pointer; }
+button:hover { background: #e6b800; }
+.code-box { background: #2a2a3d; padding: 10px; margin: 10px 0; border-radius: 5px; }
+.code-box pre { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h2>لوحة إدارة الأكواد</h2>
+
+<div id="loginForm">
+  <input type="password" id="adminPass" placeholder="أدخل كلمة المرور">
+  <button onclick="login()">دخول</button>
+  <p id="loginError" style="color:red;"></p>
+</div>
+
+<div id="adminPanel" style="display:none;">
+  <input type="text" id="title" placeholder="عنوان الكود">
+  <textarea id="code_text" placeholder="الكود"></textarea>
+  <button onclick="addCode()">إضافة كود</button>
+
+  <h3>الأكواد الحالية</h3>
+  <div id="codes_list"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+// Firebase Config – ضع هنا Config الخاص بك
+const firebaseConfig = {
+  apiKey: "AIzaSyBIwo_5BOqc1P9CO1l3054Gc3S9h1vqHmY",
+  authDomain: "codesspider-4ba2b.firebaseapp.com",
+  projectId: "codesspider-4ba2b",
+  storageBucket: "codesspider-4ba2b.firebasestorage.app",
+  messagingSenderId: "20155738358",
+  appId: "1:20155738358:web:115ab5d0de395a21e824d7",
+  measurementId: "G-MHC167Q9E2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const adminPassword = "123456";
+
+window.login = function() {
+  const pass = document.getElementById('adminPass').value;
+  if(pass === adminPassword){
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    loadCodes();
+  } else {
+    document.getElementById('loginError').innerText = "كلمة المرور غير صحيحة";
+  }
+}
+
+window.addCode = async function() {
+  const title = document.getElementById('title').value;
+  const code_text = document.getElementById('code_text').value;
+  if(title && code_text){
+    await addDoc(collection(db,"codes"),{title, code_text});
+    document.getElementById('title').value = '';
+    document.getElementById('code_text').value = '';
+    loadCodes();
+  } else alert("املأ جميع الحقول");
+}
+
+async function loadCodes() {
+  const snapshot = await getDocs(collection(db,"codes"));
+  let html = '';
+  snapshot.forEach(docData=>{
+    const data = docData.data();
+    html += `<div class="code-box">
+      <h4>${data.title}</h4>
+      <pre>${data.code_text}</pre>
+      <button onclick="copyCode(\`${data.code_text}\`)">نسخ</button>
+      <button onclick="deleteCode('${docData.id}')">حذف</button>
+    </div>`;
+  });
+  document.getElementById('codes_list').innerHTML = html;
+}
+
+window.copyCode = function(text){
+  navigator.clipboard.writeText(text).then(()=>alert("تم نسخ الكود!"));
+}
+
+window.deleteCode = async function(id){
+  await deleteDoc(doc(db,"codes",id));
+  loadCodes();
+}
+</script>
+</body>
+</html>
